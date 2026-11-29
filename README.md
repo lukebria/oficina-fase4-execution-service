@@ -9,8 +9,8 @@ Microsservico de Execucao e Producao (Java/Spring Boot, DynamoDB) - Tech Challen
 
 ## Qualidade de código (SonarCloud)
 
-A análise roda no CI a cada Pull Request. O quality gate e a cobertura mínima de **80%** são checagens
-obrigatórias para o merge.
+A análise roda no CI a cada Pull Request. Assim que o pipeline de CI estiver ativo, o quality gate e a cobertura
+mínima de **80%** passam a ser checagens obrigatórias para o merge. Até a primeira análise, os badges aparecem vazios.
 
 - Painel do projeto: https://sonarcloud.io/project/overview?id=lukebria_oficina-fase4-execution-service
 - Organização: `2026-oficina-mvp-pos-fiap` · Chave do projeto: `lukebria_oficina-fase4-execution-service`
