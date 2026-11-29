@@ -1,0 +1,21 @@
+# Java / Maven
+target/
+*.class
+# Node
+node_modules/
+dist/
+coverage/
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+# IDE / SO
+.idea/
+.vscode/
+*.iml
+.DS_Store
+# Segredos
+.env
+*.env
