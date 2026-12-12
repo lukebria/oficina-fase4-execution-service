@@ -1,0 +1,5 @@
+app:
+  jwt:
+    secret: teste-teste-teste-teste-teste-teste-teste-teste
+  cors:
+    allowed-origins: http://localhost:5173

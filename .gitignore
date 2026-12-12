@@ -19,3 +19,10 @@ crash.log
 # Segredos
 .env
 *.env
+target/
+.env
+.idea/
+.vscode/
+*.iml
+*.log
+.DS_Store
