@@ -10,11 +10,9 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 /** Corpos das requisições do catálogo. */
-public final class CatalogRequestDtos {
-    private CatalogRequestDtos() {
-    }
+public interface CatalogRequestDtos {
 
-    public record NewServiceDto(
+    record NewServiceDto(
             @Size(max = 60) String id,
             @NotBlank @Size(min = 2, max = 120) String name,
             @Size(max = 500) String description,
@@ -26,7 +24,7 @@ public final class CatalogRequestDtos {
         }
     }
 
-    public record NewPartDto(
+    record NewPartDto(
             @Size(max = 60) String id,
             @NotBlank @Size(min = 2, max = 120) String name,
             @Size(max = 500) String description,
@@ -40,7 +38,7 @@ public final class CatalogRequestDtos {
         }
     }
 
-    public record UpdateDto(
+    record UpdateDto(
             @Size(min = 2, max = 120) String name,
             @Size(max = 500) String description,
             @DecimalMin("0.00") BigDecimal unitPrice,
@@ -55,5 +53,5 @@ public final class CatalogRequestDtos {
     }
 
     /** {@code adjustment} positivo repõe o estoque; negativo dá baixa (ex.: perda), nunca abaixo de zero. */
-    public record StockAdjustmentDto(@NotNull Integer adjustment) {}
+    record StockAdjustmentDto(@NotNull Integer adjustment) {}
 }

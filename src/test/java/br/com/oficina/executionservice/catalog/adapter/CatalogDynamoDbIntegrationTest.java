@@ -44,11 +44,11 @@ class CatalogDynamoDbIntegrationTest extends DynamoDbLocalTest {
     void seedShouldCreateContractExampleItems() {
         assertThat(catalog.findById("part-filtro-oleo")).get()
                 .satisfies(part -> {
-                    assertThat(part.type()).isEqualTo(CatalogItemType.PART);
-                    assertThat(part.unitPrice()).isEqualByComparingTo("45.90");
-                    assertThat(part.sku()).isEqualTo("FILTRO-OLEO-001");
+                    assertThat(part.getType()).isEqualTo(CatalogItemType.PART);
+                    assertThat(part.getUnitPrice()).isEqualByComparingTo("45.90");
+                    assertThat(part.getSku()).isEqualTo("FILTRO-OLEO-001");
                 });
-        assertThat(catalog.findByType(CatalogItemType.SERVICE)).extracting(CatalogItem::id)
+        assertThat(catalog.findByType(CatalogItemType.SERVICE)).extracting(CatalogItem::getId)
                 .contains("svc-troca-oleo", "svc-alinhamento", "svc-diagnostico-eletronico");
         assertThat(catalog.isEmpty()).isFalse();
     }
@@ -57,10 +57,10 @@ class CatalogDynamoDbIntegrationTest extends DynamoDbLocalTest {
     void adjustStockShouldBeConditional() {
         catalog.save(CatalogItem.newPart("part-it-ajuste", "Vela", null, new BigDecimal("30"), "VELA-1", 2, 1, Instant.now()));
 
-        assertThat(catalog.adjustStock("part-it-ajuste", -2).stock()).isZero();
+        assertThat(catalog.adjustStock("part-it-ajuste", -2).getStock()).isZero();
         assertThatThrownBy(() -> catalog.adjustStock("part-it-ajuste", -1))
                 .isInstanceOf(CatalogRepositoryPort.StockConflictException.class);
-        assertThat(catalog.adjustStock("part-it-ajuste", 5).stock()).isEqualTo(5);
+        assertThat(catalog.adjustStock("part-it-ajuste", 5).getStock()).isEqualTo(5);
         assertThatThrownBy(() -> catalog.adjustStock("svc-troca-oleo", 1))
                 .as("serviço não tem estoque").isInstanceOf(CatalogRepositoryPort.StockConflictException.class);
         assertThatThrownBy(() -> catalog.adjustStock("part-inexistente", 1))
@@ -94,7 +94,7 @@ class CatalogDynamoDbIntegrationTest extends DynamoDbLocalTest {
                 }
             }
             assertThat(successes).isEqualTo(1);
-            assertThat(catalog.findById("part-it-ultima").orElseThrow().stock()).isZero();
+            assertThat(catalog.findById("part-it-ultima").orElseThrow().getStock()).isZero();
         } finally {
             executor.shutdownNow();
         }

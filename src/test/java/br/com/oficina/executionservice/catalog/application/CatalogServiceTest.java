@@ -37,14 +37,14 @@ class CatalogServiceTest {
     void listShouldSortByName() {
         when(repository.findByType(CatalogItemType.PART)).thenReturn(List.of(part("part-b", "Vela", 1), part("part-a", "Filtro", 1)));
 
-        assertThat(service.list(CatalogItemType.PART)).extracting(CatalogItem::name).containsExactly("Filtro", "Vela");
+        assertThat(service.list(CatalogItemType.PART)).extracting(CatalogItem::getName).containsExactly("Filtro", "Vela");
     }
 
     @Test
     void getShouldRejectMissingOrWrongType() {
         when(repository.findById("part-a")).thenReturn(Optional.of(part("part-a", "Filtro", 1)));
 
-        assertThat(service.get(CatalogItemType.PART, "part-a").name()).isEqualTo("Filtro");
+        assertThat(service.get(CatalogItemType.PART, "part-a").getName()).isEqualTo("Filtro");
         assertThatThrownBy(() -> service.get(CatalogItemType.SERVICE, "part-a"))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
         assertThatThrownBy(() -> service.get(CatalogItemType.PART, "part-z")).isInstanceOf(BusinessException.class);
@@ -58,8 +58,8 @@ class CatalogServiceTest {
         var created = service.createService(new CatalogUseCase.NewService("svc-novo", "Polimento", null, new BigDecimal("200"), 90));
         var part = service.createPart(new CatalogUseCase.NewPart(null, "Lâmpada", null, new BigDecimal("15"), "LAMP", 10, 2));
 
-        assertThat(created.createdAt()).isEqualTo(NOW);
-        assertThat(part.id()).startsWith("part-");
+        assertThat(created.getCreatedAt()).isEqualTo(NOW);
+        assertThat(part.getId()).startsWith("part-");
     }
 
     @Test
@@ -79,8 +79,8 @@ class CatalogServiceTest {
         var updated = service.update(CatalogItemType.PART, "part-a",
                 new CatalogUseCase.Changes("Filtro premium", null, new BigDecimal("50"), null, null, null, null));
 
-        assertThat(updated.name()).isEqualTo("Filtro premium");
-        assertThat(updated.updatedAt()).isEqualTo(NOW);
+        assertThat(updated.getName()).isEqualTo("Filtro premium");
+        assertThat(updated.getUpdatedAt()).isEqualTo(NOW);
     }
 
     @Test
@@ -89,7 +89,7 @@ class CatalogServiceTest {
         when(repository.adjustStock("part-a", -5)).thenThrow(new CatalogRepositoryPort.StockConflictException("sem estoque"));
         when(repository.adjustStock("part-a", 3)).thenReturn(part("part-a", "Filtro", 4));
 
-        assertThat(service.adjustStock("part-a", 3).stock()).isEqualTo(4);
+        assertThat(service.adjustStock("part-a", 3).getStock()).isEqualTo(4);
         assertThatThrownBy(() -> service.adjustStock("part-a", -5))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT));

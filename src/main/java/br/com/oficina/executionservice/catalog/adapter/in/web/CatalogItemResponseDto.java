@@ -13,9 +13,9 @@ public record CatalogItemResponseDto(String id, String type, String name, String
 
     public static CatalogItemResponseDto from(CatalogItem item) {
         var part = item.isPart();
-        return new CatalogItemResponseDto(item.id(), item.type().name(), item.name(), item.description(),
-                item.unitPrice(), item.estimatedMinutes(), item.sku(), part ? item.stock() : null,
-                part ? item.minStock() : null, part ? item.lowStock() : null, item.active(), item.createdAt(),
-                item.updatedAt());
+        return new CatalogItemResponseDto(item.getId(), item.getType().name(), item.getName(), item.getDescription(),
+                item.getUnitPrice(), item.getEstimatedMinutes(), item.getSku(), part ? item.getStock() : null,
+                part ? item.getMinStock() : null, part ? item.lowStock() : null, item.isActive(), item.getCreatedAt(),
+                item.getUpdatedAt());
     }
 }

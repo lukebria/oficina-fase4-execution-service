@@ -159,51 +159,51 @@ public final class CatalogItem {
         return new BusinessException(message, HttpStatus.BAD_REQUEST);
     }
 
-    public String id() {
+    public String getId() {
         return id;
     }
 
-    public CatalogItemType type() {
+    public CatalogItemType getType() {
         return type;
     }
 
-    public String name() {
+    public String getName() {
         return name;
     }
 
-    public String description() {
+    public String getDescription() {
         return description;
     }
 
-    public BigDecimal unitPrice() {
+    public BigDecimal getUnitPrice() {
         return unitPrice;
     }
 
-    public Integer estimatedMinutes() {
+    public Integer getEstimatedMinutes() {
         return estimatedMinutes;
     }
 
-    public String sku() {
+    public String getSku() {
         return sku;
     }
 
-    public int stock() {
+    public int getStock() {
         return stock;
     }
 
-    public int minStock() {
+    public int getMinStock() {
         return minStock;
     }
 
-    public boolean active() {
+    public boolean isActive() {
         return active;
     }
 
-    public Instant createdAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public Instant updatedAt() {
+    public Instant getUpdatedAt() {
         return updatedAt;
     }
 }

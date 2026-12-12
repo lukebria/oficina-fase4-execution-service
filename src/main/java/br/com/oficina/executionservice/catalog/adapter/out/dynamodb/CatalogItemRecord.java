@@ -26,18 +26,20 @@ public class CatalogItemRecord {
 
     static CatalogItemRecord from(CatalogItem item) {
         var r = new CatalogItemRecord();
-        r.id = item.id();
-        r.type = item.type().name();
-        r.name = item.name();
-        r.description = item.description();
-        r.unitPrice = item.unitPrice();
-        r.estimatedMinutes = item.estimatedMinutes();
-        r.sku = item.sku();
-        r.stock = item.isPart() ? item.stock() : null;
-        r.minStock = item.isPart() ? item.minStock() : null;
-        r.active = item.active();
-        r.createdAt = item.createdAt();
-        r.updatedAt = item.updatedAt();
+        r.id = item.getId();
+        r.type = item.getType().name();
+        r.name = item.getName();
+        r.description = item.getDescription();
+        r.unitPrice = item.getUnitPrice();
+        r.estimatedMinutes = item.getEstimatedMinutes();
+        r.sku = item.getSku();
+        if (item.isPart()) {
+            r.stock = item.getStock();
+            r.minStock = item.getMinStock();
+        }
+        r.active = item.isActive();
+        r.createdAt = item.getCreatedAt();
+        r.updatedAt = item.getUpdatedAt();
         return r;
     }
 

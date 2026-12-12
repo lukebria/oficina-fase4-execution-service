@@ -25,13 +25,13 @@ public class CatalogService implements CatalogUseCase {
 
     @Override
     public List<CatalogItem> list(CatalogItemType type) {
-        return catalog.findByType(type).stream().sorted(Comparator.comparing(CatalogItem::name)).toList();
+        return catalog.findByType(type).stream().sorted(Comparator.comparing(CatalogItem::getName)).toList();
     }
 
     @Override
     public CatalogItem get(CatalogItemType type, String id) {
         return catalog.findById(id)
-                .filter(item -> item.type() == type)
+                .filter(item -> item.getType() == type)
                 .orElseThrow(() -> new BusinessException("Item não encontrado no catálogo: " + id, HttpStatus.NOT_FOUND));
     }
 
@@ -72,8 +72,8 @@ public class CatalogService implements CatalogUseCase {
     }
 
     private CatalogItem create(CatalogItem item) {
-        if (catalog.findById(item.id()).isPresent()) {
-            throw new BusinessException("Já existe um item com o id " + item.id(), HttpStatus.CONFLICT);
+        if (catalog.findById(item.getId()).isPresent()) {
+            throw new BusinessException("Já existe um item com o id " + item.getId(), HttpStatus.CONFLICT);
         }
         return catalog.save(item);
     }

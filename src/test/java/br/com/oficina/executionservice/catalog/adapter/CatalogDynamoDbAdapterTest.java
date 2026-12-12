@@ -80,16 +80,16 @@ class CatalogDynamoDbAdapterTest {
 
         var found = adapter.findById("part-vela").orElseThrow();
 
-        assertThat(found.type()).isEqualTo(CatalogItemType.PART);
-        assertThat(found.name()).isEqualTo("Vela");
-        assertThat(found.description()).isEqualTo("desc");
-        assertThat(found.unitPrice()).isEqualByComparingTo("12.50");
-        assertThat(found.sku()).isEqualTo("VELA-1");
-        assertThat(found.stock()).isEqualTo(4);
-        assertThat(found.minStock()).isEqualTo(2);
-        assertThat(found.active()).isTrue();
-        assertThat(found.createdAt()).isEqualTo(NOW);
-        assertThat(found.updatedAt()).isEqualTo(NOW);
+        assertThat(found.getType()).isEqualTo(CatalogItemType.PART);
+        assertThat(found.getName()).isEqualTo("Vela");
+        assertThat(found.getDescription()).isEqualTo("desc");
+        assertThat(found.getUnitPrice()).isEqualByComparingTo("12.50");
+        assertThat(found.getSku()).isEqualTo("VELA-1");
+        assertThat(found.getStock()).isEqualTo(4);
+        assertThat(found.getMinStock()).isEqualTo(2);
+        assertThat(found.isActive()).isTrue();
+        assertThat(found.getCreatedAt()).isEqualTo(NOW);
+        assertThat(found.getUpdatedAt()).isEqualTo(NOW);
     }
 
     @Test
@@ -99,8 +99,8 @@ class CatalogDynamoDbAdapterTest {
 
         var found = adapter.findById("svc-x").orElseThrow();
 
-        assertThat(found.estimatedMinutes()).isEqualTo(40);
-        assertThat(found.stock()).isZero();
+        assertThat(found.getEstimatedMinutes()).isEqualTo(40);
+        assertThat(found.getStock()).isZero();
     }
 
     @Test
@@ -116,7 +116,7 @@ class CatalogDynamoDbAdapterTest {
         when(pages.items()).thenReturn(items);
         when(table.scan(any(ScanEnhancedRequest.class))).thenReturn(pages);
 
-        assertThat(adapter.findByType(CatalogItemType.PART)).extracting(CatalogItem::id).containsExactly("part-vela");
+        assertThat(adapter.findByType(CatalogItemType.PART)).extracting(CatalogItem::getId).containsExactly("part-vela");
         assertThat(adapter.isEmpty()).isFalse();
 
         var request = ArgumentCaptor.forClass(ScanEnhancedRequest.class);
@@ -132,7 +132,7 @@ class CatalogDynamoDbAdapterTest {
 
         var updated = adapter.adjustStock("part-vela", -3);
 
-        assertThat(updated.stock()).isEqualTo(1);
+        assertThat(updated.getStock()).isEqualTo(1);
         var request = ArgumentCaptor.forClass(UpdateItemRequest.class);
         verify(client).updateItem(request.capture());
         assertThat(request.getValue().tableName()).isEqualTo("p-catalog");

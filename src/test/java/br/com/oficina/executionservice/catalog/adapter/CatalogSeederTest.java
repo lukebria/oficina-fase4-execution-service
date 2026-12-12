@@ -28,7 +28,7 @@ class CatalogSeederTest {
 
         var saved = ArgumentCaptor.forClass(CatalogItem.class);
         verify(catalog, times(6)).save(saved.capture());
-        assertThat(saved.getAllValues()).extracting(CatalogItem::id)
+        assertThat(saved.getAllValues()).extracting(CatalogItem::getId)
                 .contains("svc-troca-oleo", "part-filtro-oleo", "part-pastilha-freio");
     }
 

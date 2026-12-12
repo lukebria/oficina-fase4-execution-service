@@ -17,25 +17,25 @@ class CatalogItemTest {
     void newPartShouldNormalizeAndKeepStock() {
         var part = CatalogItem.newPart("part-vela", " Vela ", "Vela de ignição", new BigDecimal("12.5"), " vela-01 ", 4, 2, NOW);
 
-        assertThat(part.id()).isEqualTo("part-vela");
-        assertThat(part.name()).isEqualTo("Vela");
-        assertThat(part.sku()).isEqualTo("VELA-01");
-        assertThat(part.unitPrice()).isEqualByComparingTo("12.50");
-        assertThat(part.unitPrice().scale()).isEqualTo(2);
-        assertThat(part.stock()).isEqualTo(4);
+        assertThat(part.getId()).isEqualTo("part-vela");
+        assertThat(part.getName()).isEqualTo("Vela");
+        assertThat(part.getSku()).isEqualTo("VELA-01");
+        assertThat(part.getUnitPrice()).isEqualByComparingTo("12.50");
+        assertThat(part.getUnitPrice().scale()).isEqualTo(2);
+        assertThat(part.getStock()).isEqualTo(4);
         assertThat(part.isPart()).isTrue();
         assertThat(part.lowStock()).isFalse();
-        assertThat(part.active()).isTrue();
-        assertThat(part.createdAt()).isEqualTo(NOW);
+        assertThat(part.isActive()).isTrue();
+        assertThat(part.getCreatedAt()).isEqualTo(NOW);
     }
 
     @Test
     void newServiceWithoutIdShouldGenerateOneWithPrefix() {
         var service = CatalogItem.newService(null, "Balanceamento", null, new BigDecimal("80"), 30, NOW);
 
-        assertThat(service.id()).startsWith("svc-").hasSize(12);
-        assertThat(service.type()).isEqualTo(CatalogItemType.SERVICE);
-        assertThat(service.estimatedMinutes()).isEqualTo(30);
+        assertThat(service.getId()).startsWith("svc-").hasSize(12);
+        assertThat(service.getType()).isEqualTo(CatalogItemType.SERVICE);
+        assertThat(service.getEstimatedMinutes()).isEqualTo(30);
         assertThat(service.isPart()).isFalse();
         assertThat(service.lowStock()).isFalse();
     }
@@ -71,15 +71,15 @@ class CatalogItemTest {
 
         part.update(null, "novo", new BigDecimal("11"), 99, "f2", 2, false, LATER);
 
-        assertThat(part.name()).isEqualTo("Filtro");
-        assertThat(part.description()).isEqualTo("novo");
-        assertThat(part.unitPrice()).isEqualByComparingTo("11.00");
-        assertThat(part.estimatedMinutes()).as("peça não tem tempo estimado").isNull();
-        assertThat(part.sku()).isEqualTo("F2");
-        assertThat(part.minStock()).isEqualTo(2);
-        assertThat(part.stock()).isEqualTo(5);
-        assertThat(part.active()).isFalse();
-        assertThat(part.updatedAt()).isEqualTo(LATER);
+        assertThat(part.getName()).isEqualTo("Filtro");
+        assertThat(part.getDescription()).isEqualTo("novo");
+        assertThat(part.getUnitPrice()).isEqualByComparingTo("11.00");
+        assertThat(part.getEstimatedMinutes()).as("peça não tem tempo estimado").isNull();
+        assertThat(part.getSku()).isEqualTo("F2");
+        assertThat(part.getMinStock()).isEqualTo(2);
+        assertThat(part.getStock()).isEqualTo(5);
+        assertThat(part.isActive()).isFalse();
+        assertThat(part.getUpdatedAt()).isEqualTo(LATER);
     }
 
     @Test
@@ -88,11 +88,11 @@ class CatalogItemTest {
 
         service.update("Alinhamento 3D", null, null, 50, "SKU", 3, null, LATER);
 
-        assertThat(service.name()).isEqualTo("Alinhamento 3D");
-        assertThat(service.estimatedMinutes()).isEqualTo(50);
-        assertThat(service.sku()).isNull();
-        assertThat(service.minStock()).isZero();
-        assertThat(service.active()).isTrue();
+        assertThat(service.getName()).isEqualTo("Alinhamento 3D");
+        assertThat(service.getEstimatedMinutes()).isEqualTo(50);
+        assertThat(service.getSku()).isNull();
+        assertThat(service.getMinStock()).isZero();
+        assertThat(service.isActive()).isTrue();
     }
 
     @Test

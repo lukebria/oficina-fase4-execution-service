@@ -5,6 +5,8 @@ import br.com.oficina.executionservice.catalog.domain.CatalogItem;
 import br.com.oficina.executionservice.catalog.domain.CatalogItemType;
 import br.com.oficina.executionservice.shared.config.DynamoDbProperties;
 import br.com.oficina.executionservice.shared.dynamodb.ProvisionedTable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
@@ -34,6 +36,7 @@ import java.util.Optional;
 @Component
 public class CatalogDynamoDbAdapter implements CatalogRepositoryPort, ProvisionedTable {
     static final String TABLE_SUFFIX = "catalog";
+    private static final Logger LOG = LoggerFactory.getLogger(CatalogDynamoDbAdapter.class);
     private static final TableSchema<CatalogItemRecord> SCHEMA = TableSchema.fromBean(CatalogItemRecord.class);
     private static final String TYPE_ALIAS = "#type";
 
@@ -116,7 +119,7 @@ public class CatalogDynamoDbAdapter implements CatalogRepositoryPort, Provisione
                     .build());
             client.waiter().waitUntilTableExists(b -> b.tableName(table.tableName()));
         } catch (ResourceInUseException alreadyExists) {
-            // tabela já existe: nada a fazer
+            LOG.debug("Tabela {} já existe", table.tableName());
         }
     }
 }
