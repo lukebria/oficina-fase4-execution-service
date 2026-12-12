@@ -1,0 +1,25 @@
+# Escala o Execution Service por CPU. Máximo de 3 réplicas: são 3 serviços por namespace dividindo 3 nós t3.medium.
+# A janela de 120 s evita escalar no pico de CPU da subida da JVM (lição da Fase 3, plano 14).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: execution-service
+  labels:
+    app: execution-service
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: execution-service
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 120

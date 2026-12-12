@@ -1,0 +1,179 @@
+name: CD
+
+# Entrega contínua do Execution Service (plano 06, passo 6; mesmo desenho do OS Service, plano 04.6): infra (Terraform) → imagem no ECR → deploy no EKS → smoke test.
+# Só roda depois do CI verde num push em homolog/master (workflow_run) ou por disparo manual, e só com a chave
+# DEPLOY_ENABLED=true (ou disparo manual): gasta crédito do Learner Lab. homolog → namespace homolog; master → prod.
+# Pré-requisito: oficina-fase4-infra-k8s no ar (cluster, ECR, Kong) e credenciais AWS válidas nos secrets.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [homolog, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-${{ github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  CLUSTER_NAME: oficina-fase4-cluster
+  ECR_REPOSITORY: oficina-fase4-execution-service
+  HOMOLOG_HOST: homolog.oficina-fase4.local
+
+jobs:
+  target:
+    name: target
+    # workflow_run: só CI concluído com sucesso e disparado por push (PRs também rodam o CI, mas não implantam).
+    if: >-
+      (vars.DEPLOY_ENABLED == 'true' || github.event_name == 'workflow_dispatch') &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    outputs:
+      namespace: ${{ steps.target.outputs.namespace }}
+      sha: ${{ steps.target.outputs.sha }}
+    steps:
+      - name: Ambiente e commit
+        id: target
+        env:
+          BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          case "$BRANCH" in
+            master) NAMESPACE=prod ;;
+            homolog) NAMESPACE=homolog ;;
+            *) echo "::error::Deploy só a partir de homolog ou master (recebido: $BRANCH)"; exit 1 ;;
+          esac
+          echo "Branch $BRANCH → namespace $NAMESPACE, commit $SHA"
+          echo "namespace=$NAMESPACE" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+  infra:
+    name: infra
+    needs: target
+    uses: ./.github/workflows/infra.yml
+    with:
+      action: apply
+      ref: ${{ needs.target.outputs.sha }}
+    secrets: inherit
+
+  image:
+    name: image
+    needs: target
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.target.outputs.sha }}
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ vars.AWS_DEFAULT_REGION || 'us-east-1' }}
+
+      - name: Login no ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build e push (tag = SHA do commit)
+        id: push
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ needs.target.outputs.sha }}
+        run: |
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: deploy-${{ needs.target.outputs.namespace }}
+    needs: [target, infra, image]
+    runs-on: ubuntu-latest
+    env:
+      NAMESPACE: ${{ needs.target.outputs.namespace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.target.outputs.sha }}
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ vars.AWS_DEFAULT_REGION || 'us-east-1' }}
+
+      - name: Kubeconfig
+        run: aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "${{ vars.AWS_DEFAULT_REGION || 'us-east-1' }}"
+
+      # O hostname do Kong muda a cada recriação da infra: é lido do cluster na hora (padrão da Fase 3, plano 18).
+      - name: Descobrir Kong
+        id: discover
+        run: |
+          ELB=$(kubectl get svc -n kong kong-kong-proxy -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+          if [ -z "$ELB" ]; then
+            echo "::error::Load Balancer do Kong sem endereço. Suba o oficina-fase4-infra-k8s (ou espere 1-2 min)."
+            exit 1
+          fi
+          if [ "$NAMESPACE" = "prod" ]; then INGRESS_HOST="$ELB"; else INGRESS_HOST="$HOMOLOG_HOST"; fi
+          echo "Kong: $ELB | host do Ingress: $INGRESS_HOST"
+          {
+            echo "elb=$ELB"
+            echo "ingress_host=$INGRESS_HOST"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Secret do Kubernetes
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          NEW_RELIC_LICENSE_KEY: ${{ secrets.NEW_RELIC_LICENSE_KEY }}
+        # kubectl create (e não envsubst num YAML): qualquer caractere nos valores fica seguro, e nada vai para arquivo.
+        run: |
+          kubectl create secret generic execution-service-secrets -n "$NAMESPACE" \
+            --from-literal=JWT_SECRET="$JWT_SECRET" \
+            --from-literal=NEW_RELIC_LICENSE_KEY="$NEW_RELIC_LICENSE_KEY" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Aplicar manifests
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+          INGRESS_HOST: ${{ steps.discover.outputs.ingress_host }}
+          AWS_REGION: ${{ vars.AWS_DEFAULT_REGION || 'us-east-1' }}
+          DYNAMODB_TABLE_PREFIX: ${{ fromJSON(needs.infra.outputs.dynamodb_table_prefixes)[needs.target.outputs.namespace] }}
+          CORS_ALLOWED_ORIGINS: ${{ vars.CORS_ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:3000' }}
+          NEW_RELIC_OTLP_ENDPOINT: ${{ vars.NEW_RELIC_OTLP_ENDPOINT || 'http://localhost:4318/v1/traces' }}
+          NEW_RELIC_OTLP_METRICS_ENDPOINT: ${{ vars.NEW_RELIC_OTLP_METRICS_ENDPOINT || 'http://localhost:4318/v1/metrics' }}
+          TRACING_SAMPLING_PROBABILITY: ${{ vars.TRACING_SAMPLING_PROBABILITY || '0' }}
+          OTLP_METRICS_EXPORT_ENABLED: ${{ vars.OTLP_METRICS_EXPORT_ENABLED || 'false' }}
+        run: |
+          VARS='${IMAGE} ${INGRESS_HOST} ${NAMESPACE} ${AWS_REGION} ${DYNAMODB_TABLE_PREFIX} ${CORS_ALLOWED_ORIGINS}
+            ${NEW_RELIC_OTLP_ENDPOINT} ${NEW_RELIC_OTLP_METRICS_ENDPOINT} ${TRACING_SAMPLING_PROBABILITY}
+            ${OTLP_METRICS_EXPORT_ENABLED}'
+          mkdir -p rendered
+          for f in config deployment hpa ingress; do
+            envsubst "$VARS" < "k8s/$f.yaml" > "rendered/$f.yaml"
+          done
+          kubectl apply -n "$NAMESPACE" -f rendered/
+          kubectl rollout status deployment/execution-service -n "$NAMESPACE" --timeout=300s
+
+      - name: Smoke test pelo Kong
+        env:
+          ELB: ${{ steps.discover.outputs.elb }}
+          INGRESS_HOST: ${{ steps.discover.outputs.ingress_host }}
+        run: |
+          for i in $(seq 1 18); do
+            if curl -fsS -H "Host: $INGRESS_HOST" "http://$ELB/execution/actuator/health"; then
+              echo; echo "Execution Service respondendo em http://$INGRESS_HOST/execution (Swagger: /execution/swagger-ui.html)"
+              exit 0
+            fi
+            echo "Tentativa $i: ainda não respondeu; nova tentativa em 10 s"
+            sleep 10
+          done
+          kubectl get pods -n "$NAMESPACE" -l app=execution-service
+          echo "::error::Execution Service não respondeu pelo Kong em 3 min"
+          exit 1
