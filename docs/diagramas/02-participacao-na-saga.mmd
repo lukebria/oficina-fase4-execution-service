@@ -1,0 +1,19 @@
+sequenceDiagram
+    autonumber
+    participant OS as OS Service (orquestrador)
+    participant EX as Execution Service
+    actor M as Mecânico
+    participant DB as DynamoDB
+
+    OS->>EX: IniciarDiagnostico
+    EX->>DB: OS na fila (AGUARDANDO_DIAGNOSTICO)
+    M->>EX: pega a OS
+    EX-->>OS: DiagnosticoIniciado
+    M->>EX: registra diagnóstico (itens do catálogo)
+    EX-->>OS: DiagnosticoConcluido (com preços do catálogo)
+    Note over OS: orçamento, aprovação e pagamento no Billing
+    OS->>EX: ExecutarServico
+    EX->>DB: TransactWriteItems: baixa condicional de cada peça + OS EM_EXECUCAO + resposta no outbox
+    EX-->>OS: ExecucaoIniciada
+    M->>EX: finaliza
+    EX-->>OS: ExecucaoFinalizada
