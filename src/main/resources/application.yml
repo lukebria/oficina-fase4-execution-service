@@ -66,3 +66,13 @@ app:
     secret: ${JWT_SECRET:troque-este-segredo-em-producao-com-pelo-menos-32-caracteres}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  # DynamoDB (plano 06). Na AWS: tabelas do Terraform, prefixo com o ambiente e credenciais da LabRole do nó.
+  # Local (docker compose): DYNAMODB_ENDPOINT=http://dynamodb:8000 e DYNAMODB_CREATE_TABLES=true.
+  dynamodb:
+    region: ${AWS_REGION:us-east-1}
+    endpoint-override: ${DYNAMODB_ENDPOINT:}
+    table-prefix: ${DYNAMODB_TABLE_PREFIX:oficina-fase4-execution-homolog}
+    create-tables: ${DYNAMODB_CREATE_TABLES:false}
+  catalog:
+    # Serviços e peças iniciais quando o catálogo está vazio (demonstração)
+    seed-enabled: ${CATALOG_SEED_ENABLED:true}

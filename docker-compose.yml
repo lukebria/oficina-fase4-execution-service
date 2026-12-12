@@ -1,0 +1,30 @@
+# Ambiente local do Execution Service: DynamoDB Local + o serviço. Swagger em http://localhost:3001/execution/swagger-ui.html
+# O app cria as tabelas e o catálogo inicial sozinho. A mensageria entra no passo 3 do plano 06.
+# Token: faça login no OS Service (POST /os/api/auth/login) com o mesmo JWT_SECRET configurado aqui.
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:2.5.4
+    container_name: execution-dynamodb
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/home/dynamodblocal/data"]
+    ports:
+      - "8000:8000"
+    volumes:
+      - execution_dynamodb_data:/home/dynamodblocal/data
+    user: root
+
+  execution-service:
+    build: .
+    container_name: execution-service
+    depends_on:
+      - dynamodb
+    environment:
+      APP_PORT: 3000
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      DYNAMODB_CREATE_TABLES: "true"
+      DYNAMODB_TABLE_PREFIX: oficina-fase4-execution-local
+      JWT_SECRET: ${JWT_SECRET:-troque-este-segredo-em-producao-com-pelo-menos-32-caracteres}
+    ports:
+      - "3001:3000"
+
+volumes:
+  execution_dynamodb_data:
