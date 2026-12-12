@@ -76,3 +76,21 @@ app:
   catalog:
     # Serviços e peças iniciais quando o catálogo está vazio (demonstração)
     seed-enabled: ${CATALOG_SEED_ENABLED:true}
+  # Mensageria SQS FIFO (plano 06, passo 3). Desligada por padrão: as respostas vão para o outbox, mas nada é enviado
+  # nem consumido e nenhum cliente SQS é criado. No K8s: MESSAGING_ENABLED=true e MESSAGING_ENV=homolog|prod.
+  messaging:
+    enabled: ${MESSAGING_ENABLED:false}
+    env: ${MESSAGING_ENV:homolog}
+    region: ${AWS_REGION:us-east-1}
+    endpoint-override: ${AWS_ENDPOINT_URL:}
+    outbox:
+      poll-interval-ms: 1000
+      batch-size: 25
+      max-attempts: 10
+    commands:
+      wait-time-seconds: 20
+      max-messages: 10
+      error-backoff-ms: 5000
+    retention:
+      sent-outbox-days: 7
+      processed-message-days: 14
