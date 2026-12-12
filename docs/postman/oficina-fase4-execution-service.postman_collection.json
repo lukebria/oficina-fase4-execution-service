@@ -1,0 +1,529 @@
+{
+  "info": {
+    "_postman_id": "056be532-625c-56de-b80a-e7a2254723ad",
+    "name": "Oficina Fase 4 - Execution Service",
+    "description": "APIs do Execution Service (prefixo /execution). O token vem do login do OS Service: rode 'Auth (OS Service) > Login' primeiro, com osBaseUrl apontando para o OS. Em homolog, hostHeader envia Host: homolog.oficina-fase4.local. A OS só aparece na fila depois que o orquestrador envia IniciarDiagnostico (abrir a OS no OS Service com a mensageria ligada).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Homolog e prod dividem o mesmo Kong; homolog é roteado pelo cabeçalho Host (ADR-006 do OS Service).",
+          "const host = pm.variables.get('hostHeader');",
+          "if (host) { pm.request.headers.upsert({ key: 'Host', value: host }); }"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001/execution"
+    },
+    {
+      "key": "osBaseUrl",
+      "value": "http://localhost:3000/os"
+    },
+    {
+      "key": "hostHeader",
+      "value": ""
+    },
+    {
+      "key": "email",
+      "value": "admin@oficina.com"
+    },
+    {
+      "key": "password",
+      "value": "Admin@123"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "osId",
+      "value": "",
+      "description": "id da OS (o mesmo do OS Service)"
+    },
+    {
+      "key": "partId",
+      "value": "part-filtro-oleo"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth (OS Service)",
+      "item": [
+        {
+          "name": "Login (emite o token)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{osBaseUrl}}/api/auth/login",
+              "host": [
+                "{{osBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Login no OS Service; o token vale também no Execution (mesmo JWT_SECRET)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health (actuator)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fila e OS (mecânico)",
+      "item": [
+        {
+          "name": "Fila: aguardando diagnóstico",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/work-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "work-orders"
+              ]
+            },
+            "description": "Grava em {{osId}} a primeira OS da fila."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const fila = pm.response.json();",
+                  "if (fila.length) { pm.collectionVariables.set('osId', fila[0].osId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fila por status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/work-orders?status=EM_EXECUCAO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "work-orders?status=EM_EXECUCAO"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalhe da OS (itens, reserva, linha do tempo)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/work-orders/{{osId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "work-orders",
+                "{{osId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pegar a OS para diagnóstico",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/work-orders/{{osId}}/diagnosis/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "work-orders",
+                "{{osId}}",
+                "diagnosis",
+                "start"
+              ]
+            },
+            "description": "Envia DiagnosticoIniciado ao orquestrador."
+          }
+        },
+        {
+          "name": "Registrar diagnóstico",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/work-orders/{{osId}}/diagnosis",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "work-orders",
+                "{{osId}}",
+                "diagnosis"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"diagnosis\": \"Troca de óleo e filtro\",\n  \"items\": [\n    {\n      \"referenceId\": \"svc-troca-oleo\",\n      \"quantity\": 1\n    },\n    {\n      \"referenceId\": \"part-filtro-oleo\",\n      \"quantity\": 1\n    },\n    {\n      \"referenceId\": \"part-oleo-5w30\",\n      \"quantity\": 4\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Preços vêm do catálogo. Envia DiagnosticoConcluido."
+          }
+        },
+        {
+          "name": "Finalizar execução",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/work-orders/{{osId}}/finish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "work-orders",
+                "{{osId}}",
+                "finish"
+              ]
+            },
+            "description": "Só em EM_EXECUCAO. Envia ExecucaoFinalizada."
+          }
+        },
+        {
+          "name": "Registrar falha na execução",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/work-orders/{{osId}}/failure",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "work-orders",
+                "{{osId}}",
+                "failure"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"detail\": \"Elevador hidráulico com defeito\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Envia ExecucaoFalhou ERRO_EXECUCAO; as peças voltam ao estoque na compensação (LiberarReserva)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catálogo",
+      "item": [
+        {
+          "name": "Listar serviços",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/catalog/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "catalog",
+                "services"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar peças (com estoque)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/catalog/parts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "catalog",
+                "parts"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalhe da peça",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/catalog/parts/{{partId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "catalog",
+                "parts",
+                "{{partId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar serviço (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/catalog/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "catalog",
+                "services"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Balanceamento\",\n  \"description\": \"Balanceamento das 4 rodas\",\n  \"unitPrice\": 90.0,\n  \"estimatedMinutes\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Criar peça (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/catalog/parts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "catalog",
+                "parts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Vela de ignição\",\n  \"unitPrice\": 32.5,\n  \"sku\": \"VELA-001\",\n  \"stock\": 20,\n  \"minStock\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('partId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar peça (admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/catalog/parts/{{partId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "catalog",
+                "parts",
+                "{{partId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unitPrice\": 34.9,\n  \"minStock\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Repor estoque (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/catalog/parts/{{partId}}/stock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "catalog",
+                "parts",
+                "{{partId}}",
+                "stock"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"adjustment\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Positivo repõe, negativo dá baixa; nunca fica negativo."
+          }
+        }
+      ]
+    }
+  ]
+}

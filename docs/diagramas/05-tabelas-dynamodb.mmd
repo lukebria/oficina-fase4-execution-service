@@ -1,0 +1,31 @@
+erDiagram
+    catalog {
+        string id PK "svc-* ou part-*"
+        string type "SERVICE ou PART"
+        number unitPrice
+        number stock "só peças; escrita condicional"
+        number minStock
+        boolean active
+    }
+    work_orders {
+        number osId PK
+        string sagaId "para responder ao orquestrador"
+        string status "GSI status-updatedAt"
+        string updatedAt
+        list items "tipo, id, quantidade, preço"
+        list reservedParts
+        list history "o que, quando, quem"
+        number version "lock otimista"
+    }
+    outbox {
+        string messageId PK
+        string status "GSI status-createdAt"
+        string createdAt "9 casas de ns, ordenável"
+        string groupId "sagaId no FIFO"
+        number expiresAt "TTL das enviadas"
+    }
+    processed_messages {
+        string messageId PK "escrita condicional = idempotência"
+        number expiresAt "TTL"
+    }
+    work_orders ||--o{ catalog : "itens e reserva referenciam"

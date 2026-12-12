@@ -1,0 +1,17 @@
+flowchart LR
+    mec([Mecânico / Admin]) -->|JWT do OS| kong[Kong /execution/**]
+    kong --> web
+    subgraph ex[Execution Service - arquitetura hexagonal]
+        web[REST: work-orders, catalog] --> app[Casos de uso<br/>WorkOrderService, CatalogService]
+        listener[Consumidor SQS] --> disp[CommandDispatcher] --> handler[WorkOrderCommandHandler]
+        app --> uow[Unidade de trabalho<br/>TransactWriteItems]
+        handler --> uow
+        relay[OutboxRelay agendado] --> sqsout[Transporte SQS]
+    end
+    cq[[execution-commands.fifo]] --> listener
+    cq -. 5 falhas .-> dlq[[execution-commands-dlq.fifo]]
+    uow --> ddb[(DynamoDB<br/>catalog, work-orders,<br/>outbox, processed-messages)]
+    relay --> ddb
+    sqsout --> rq[[os-saga-replies.fifo<br/>do OS Service]]
+    os[OS Service - orquestrador] --> cq
+    rq --> os
