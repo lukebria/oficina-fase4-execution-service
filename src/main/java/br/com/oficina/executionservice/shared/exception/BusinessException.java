@@ -7,7 +7,7 @@ public class BusinessException extends RuntimeException {
     private static final long serialVersionUID = 1L;
 
     private final HttpStatus status;
-    private final Map<String, Object> details;
+    private final transient Map<String, Object> details;
 
     public BusinessException(String message, HttpStatus status) {
         this(message, status, Map.of());

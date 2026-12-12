@@ -12,6 +12,8 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.http.HttpMethod;
 
 import java.util.Map;
 import java.util.Set;
@@ -82,6 +84,13 @@ class GlobalExceptionHandlerTest {
         var response = handler.handleUnreadableBody(ex, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void unknownRouteShouldBeNotFound() {
+        var response = handler.handleNotFound(new NoResourceFoundException(HttpMethod.GET, "/api/nada", "api/nada"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test

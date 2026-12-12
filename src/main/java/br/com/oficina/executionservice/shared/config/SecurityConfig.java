@@ -10,7 +10,7 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -32,7 +32,7 @@ public class SecurityConfig {
     private static final String MECHANIC = "MECHANIC";
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter) {
         http
                 // CSRF desligado de propósito (regra java:S4502 revisada): API stateless, autenticada só pelo cabeçalho
                 // "Authorization: Bearer", nunca por cookie. Sem credencial que o navegador envie sozinho, não existe o
@@ -61,12 +61,10 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** Sem login local: impede o Spring de criar o usuário em memória com senha gerada. */
+    /** Sem login local: um cadastro vazio impede o Spring de criar o usuário padrão com senha gerada. */
     @Bean
     UserDetailsService noLocalUsers() {
-        return username -> {
-            throw new UsernameNotFoundException("O Execution não tem usuários locais; use o JWT do OS Service");
-        };
+        return new InMemoryUserDetailsManager();
     }
 
     @Bean
