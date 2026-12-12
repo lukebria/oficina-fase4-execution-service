@@ -1,0 +1,15 @@
+{
+  "messageId": "00000000-0000-0000-0000-000000001007",
+  "type": "EstornarPagamento",
+  "version": 1,
+  "sagaId": "7f1c9a52-3b8e-4c1d-9a6f-2e5b8d4c1a90",
+  "correlationId": "c0a8012e-5f3d-4b7a-8e21-9d6f4b2a7c13",
+  "occurredAt": "2026-12-12T14:03:00Z",
+  "source": "oficina-fase4-os-service",
+  "payload": {
+    "osId": 42,
+    "budgetId": "b-9c2e71",
+    "paymentId": "mp-1325468790",
+    "reason": "Peça sem estoque"
+  }
+}

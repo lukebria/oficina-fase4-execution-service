@@ -17,6 +17,18 @@ responde ao orquestrador. Banco: **DynamoDB** (o NoSQL do projeto). Contratos de
   `JWT_SECRET`. Perfis com acesso: `ADMIN` e `MECHANIC`. Sem token: 401; perfil sem permissão: 403.
 - Swagger: `/execution/swagger-ui.html` (local: http://localhost:3000/execution/swagger-ui.html).
 
+## Mensageria (SQS FIFO)
+- Entrada: `oficina-fase4-execution-commands-<env>.fifo` (`IniciarDiagnostico`, `CancelarDiagnostico`,
+  `ExecutarServico`, `LiberarReserva`). Saída: `oficina-fase4-os-saga-replies-<env>.fifo`, do OS Service.
+- **Tudo ou nada no DynamoDB**: o registro de mensagem processada (condicional, então uma repetição é descartada), as
+  mudanças de estado e as respostas no outbox vão num único `TransactWriteItems`.
+- O relay envia as respostas pendentes uma por saga, na ordem, com backoff de 2 s até 5 min. Mensagem ilegível ou com
+  erro persistente vai para a DLQ depois de 5 recebimentos.
+- Desligada por padrão (`MESSAGING_ENABLED=false`): as respostas vão para o outbox, mas nada sai e nenhum cliente SQS é
+  criado.
+- Contratos: cópia do catálogo v1 em [`docs/contracts/`](docs/contracts/README.md), com teste que garante que os
+  exemplos casam com os records.
+
 ## Como rodar
 ```bash
 ./mvnw verify   # testes e gate de cobertura (JaCoCo >= 80%)

@@ -1,0 +1,9 @@
+package br.com.oficina.executionservice.shared.config;
+
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+@EnableConfigurationProperties(MessagingProperties.class)
+public class MessagingConfig {
+}

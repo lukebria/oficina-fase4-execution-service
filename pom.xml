@@ -128,6 +128,18 @@
             </exclusions>
         </dependency>
 
+        <!-- Mensageria (passo 3): SQS FIFO pelo AWS SDK v2, cliente HTTP síncrono -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>sqs</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
         <!-- Tests -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
