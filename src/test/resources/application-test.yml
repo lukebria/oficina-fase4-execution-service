@@ -3,3 +3,11 @@ app:
     secret: teste-teste-teste-teste-teste-teste-teste-teste
   cors:
     allowed-origins: http://localhost:5173
+  # Sem Docker: nada toca o DynamoDB (os testes que precisam dele sobem o DynamoDB Local e sobrescrevem isto)
+  dynamodb:
+    region: us-east-1
+    endpoint-override: http://127.0.0.1:1
+    table-prefix: teste
+    create-tables: false
+  catalog:
+    seed-enabled: false

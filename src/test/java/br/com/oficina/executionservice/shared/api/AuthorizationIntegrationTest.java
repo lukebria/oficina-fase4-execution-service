@@ -1,11 +1,13 @@
 package br.com.oficina.executionservice.shared.api;
 
+import br.com.oficina.executionservice.catalog.application.port.out.CatalogRepositoryPort;
 import br.com.oficina.executionservice.shared.security.TestTokens;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,6 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AuthorizationIntegrationTest {
     @Autowired
     MockMvc mvc;
+    @MockitoBean
+    CatalogRepositoryPort catalog;
 
     @Test
     void protectedRouteWithoutTokenShouldBeUnauthorized() throws Exception {
