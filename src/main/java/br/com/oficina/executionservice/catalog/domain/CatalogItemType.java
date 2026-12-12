@@ -11,7 +11,7 @@ public enum CatalogItemType {
         this.idPrefix = idPrefix;
     }
 
-    public String idPrefix() {
+    public String getIdPrefix() {
         return idPrefix;
     }
 }

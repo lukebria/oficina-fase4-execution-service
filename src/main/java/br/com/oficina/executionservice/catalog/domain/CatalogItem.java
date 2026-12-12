@@ -109,10 +109,10 @@ public final class CatalogItem {
 
     private static String idOrGenerated(String id, CatalogItemType type) {
         if (id == null || id.isBlank()) {
-            return type.idPrefix() + UUID.randomUUID().toString().substring(0, 8);
+            return type.getIdPrefix() + UUID.randomUUID().toString().substring(0, 8);
         }
-        if (!id.startsWith(type.idPrefix()) || !id.matches("[a-z0-9-]{3,60}")) {
-            throw invalid("Id deve começar com " + type.idPrefix() + " e ter só letras minúsculas, números e hífen");
+        if (!id.startsWith(type.getIdPrefix()) || !id.matches("[a-z0-9-]{3,60}")) {
+            throw invalid("Id deve começar com " + type.getIdPrefix() + " e ter só letras minúsculas, números e hífen");
         }
         return id;
     }
