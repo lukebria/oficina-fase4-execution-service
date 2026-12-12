@@ -24,8 +24,8 @@
         <java.version>21</java.version>
         <!-- SonarCloud (organização e chave vêm das variables do repositório no CI) -->
         <sonar.host.url>https://sonarcloud.io</sonar.host.url>
-        <!-- Fontes analisadas: o Java e o Terraform de infra/ (k8s/ entra no passo 6 do plano 06) -->
-        <sonar.sources>pom.xml,src/main/java,infra</sonar.sources>
+        <!-- Fontes analisadas: o Java, o Terraform de infra/ e os manifests de k8s/ (o quality gate cobre também a IaC) -->
+        <sonar.sources>pom.xml,src/main/java,infra,k8s</sonar.sources>
         <sonar.exclusions>infra/.terraform/**</sonar.exclusions>
         <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
         <sonar.coverage.exclusions>**/ExecutionServiceApplication.java,**/shared/config/**,**/*Dto.java,**/port/in/*Command.java,**/port/in/*Result.java</sonar.coverage.exclusions>

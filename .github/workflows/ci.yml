@@ -1,8 +1,7 @@
 name: CI
 
 # Integração contínua do Execution Service (plano 06 da Fase 4): build, testes, cobertura (gate JaCoCo de 80% sobre o
-# serviço inteiro), análise estática, validação do Terraform, build da imagem e quality gate do SonarCloud. O job k8s
-# entra com o passo 6 do plano. O deploy em Kubernetes fica no cd.yml (passo 6).
+# serviço inteiro), análise estática, validação do Terraform e dos manifests, build da imagem e quality gate do SonarCloud. O deploy em Kubernetes fica no cd.yml (passo 6).
 on:
   pull_request:
     branches: [homolog, master]
@@ -93,6 +92,21 @@ jobs:
 
       - name: Validate
         run: terraform validate
+
+  k8s:
+    name: k8s
+    # Valida os manifests contra os schemas do Kubernetes (os placeholders ${...} são strings válidas para o schema).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
+          ./kubeconform -v
+
+      - name: Validar k8s/
+        run: ./kubeconform -strict -summary -kubernetes-version 1.31.0 k8s/
 
   docker:
     name: docker

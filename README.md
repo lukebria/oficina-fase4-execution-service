@@ -34,6 +34,22 @@ responde ao orquestrador. Banco: **DynamoDB** (o NoSQL do projeto). Contratos de
 (`fmt` e `validate`, sem credenciais) e analisada pelo SonarCloud. `plan`/`apply` pelo workflow `Infra (Terraform)` e
 destroy pelo `Destroy (infra do Execution Service)`.
 
+## Deploy (Kubernetes)
+O workflow `CD` roda depois do CI verde num push em `homolog` ou `master`, ou por disparo manual. Só roda com a
+variable `DEPLOY_ENABLED=true` (ou no disparo manual), porque gasta crédito do Learner Lab. Etapas: `infra.yml`
+(Terraform) → imagem no ECR `oficina-fase4-execution-service` (tag = SHA) → `kubectl apply` de [`k8s/`](k8s/) →
+`rollout status` → smoke test em `/execution/actuator/health` pelo Kong.
+
+| Branch | Namespace | Host no Kong | Tabelas |
+|---|---|---|---|
+| `master` | `prod` | hostname do Load Balancer do Kong | `oficina-fase4-execution-prod-*` |
+| `homolog` | `homolog` | `homolog.oficina-fase4.local` (enviar o cabeçalho `Host`) | `oficina-fase4-execution-homolog-*` |
+
+- Pod sem root, sem token do Kubernetes e com sistema de arquivos só de leitura; HPA de 1 a 3 réplicas por CPU.
+- Credenciais AWS (DynamoDB, SQS): LabRole do nó, sem nada no manifest. Secrets do repositório: `JWT_SECRET` (o mesmo
+  do OS Service) e `NEW_RELIC_LICENSE_KEY`, gravados pelo pipeline num Secret do Kubernetes, sem passar por arquivo.
+- Pré-requisitos: `oficina-fase4-infra-k8s` no ar e credenciais AWS válidas nos secrets do repositório.
+
 ## Como rodar
 ```bash
 ./mvnw verify   # testes e gate de cobertura (JaCoCo >= 80%)
