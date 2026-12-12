@@ -2,6 +2,7 @@ package br.com.oficina.executionservice.shared.api;
 
 import br.com.oficina.executionservice.catalog.application.port.out.CatalogRepositoryPort;
 import br.com.oficina.executionservice.shared.security.TestTokens;
+import br.com.oficina.executionservice.workorder.application.port.out.WorkOrderRepositoryPort;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,6 +25,8 @@ class AuthorizationIntegrationTest {
     MockMvc mvc;
     @MockitoBean
     CatalogRepositoryPort catalog;
+    @MockitoBean
+    WorkOrderRepositoryPort workOrders;
 
     @Test
     void protectedRouteWithoutTokenShouldBeUnauthorized() throws Exception {
