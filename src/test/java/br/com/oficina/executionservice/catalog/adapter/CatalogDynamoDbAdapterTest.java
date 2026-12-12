@@ -6,6 +6,8 @@ import br.com.oficina.executionservice.catalog.application.port.out.StockConflic
 import br.com.oficina.executionservice.catalog.domain.CatalogItem;
 import br.com.oficina.executionservice.catalog.domain.CatalogItemType;
 import br.com.oficina.executionservice.shared.config.DynamoDbProperties;
+import br.com.oficina.executionservice.shared.dynamodb.DynamoDbUnitOfWork;
+import br.com.oficina.executionservice.workorder.domain.PartQuantity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -20,6 +22,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.CreateTableRequest;
 import software.amazon.awssdk.services.dynamodb.model.ResourceInUseException;
+import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 import software.amazon.awssdk.services.dynamodb.waiters.DynamoDbWaiter;
@@ -182,5 +185,30 @@ class CatalogDynamoDbAdapterTest {
         adapter.createIfMissing();
         verify(waiter, times(1)).waitUntilTableExists(any(Consumer.class));
         verify(table, never()).deleteTable();
+    }
+
+    @Test
+    void reserveAndReleaseShouldBeConditionalUpdatesInTheTransaction() {
+        var work = new DynamoDbUnitOfWork(client);
+
+        var stock = new br.com.oficina.executionservice.catalog.adapter.out.dynamodb.StockDynamoDbAdapter(
+                new DynamoDbProperties("us-east-1", null, "p", false), Clock.fixed(NOW, ZoneOffset.UTC));
+        stock.reserve(List.of(new PartQuantity("part-a", 2), new PartQuantity("part-b", 1)), work);
+        stock.release(List.of(new PartQuantity("part-c", 3)), work);
+        work.commit();
+
+        var request = ArgumentCaptor.forClass(TransactWriteItemsRequest.class);
+        verify(client).transactWriteItems(request.capture());
+        var items = request.getValue().transactItems();
+        assertThat(items).hasSize(3);
+        var reserve = items.getFirst().update();
+        assertThat(reserve.tableName()).isEqualTo("p-catalog");
+        assertThat(reserve.updateExpression()).isEqualTo("SET stock = stock - :qtd, updatedAt = :now");
+        assertThat(reserve.conditionExpression()).contains("stock >= :qtd").contains("#type = :part");
+        assertThat(reserve.expressionAttributeValues().get(":qtd").n()).isEqualTo("2");
+        assertThat(reserve.key().get("id").s()).isEqualTo("part-a");
+        var release = items.get(2).update();
+        assertThat(release.updateExpression()).isEqualTo("SET stock = stock + :qtd, updatedAt = :now");
+        assertThat(release.conditionExpression()).isEqualTo("attribute_exists(id)");
     }
 }

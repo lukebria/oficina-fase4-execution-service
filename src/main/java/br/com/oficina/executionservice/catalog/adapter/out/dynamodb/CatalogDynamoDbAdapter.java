@@ -36,7 +36,7 @@ import java.util.Optional;
 /** Catálogo e estoque na tabela {@code <prefixo>-catalog}. */
 @Component
 public class CatalogDynamoDbAdapter implements CatalogRepositoryPort, ProvisionedTable {
-    static final String TABLE_SUFFIX = "catalog";
+    public static final String TABLE_SUFFIX = "catalog";
     private static final Logger LOG = LoggerFactory.getLogger(CatalogDynamoDbAdapter.class);
     private static final TableSchema<CatalogItemRecord> SCHEMA = TableSchema.fromBean(CatalogItemRecord.class);
     private static final String TYPE_ALIAS = "#type";
