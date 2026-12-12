@@ -1,0 +1,115 @@
+name: CI
+
+# Integração contínua do Execution Service (plano 06 da Fase 4): build, testes, cobertura (gate JaCoCo de 80% sobre o
+# serviço inteiro), análise estática, build da imagem e quality gate do SonarCloud. Os jobs terraform e k8s entram
+# com os passos 5 e 6 do plano. O deploy em Kubernetes fica no cd.yml (passo 6).
+on:
+  pull_request:
+    branches: [homolog, master]
+  push:
+    branches: [homolog, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build, testes e gate de cobertura (JaCoCo >= 80%)
+        run: ./mvnw -B verify
+
+      - name: Relatório de cobertura (JaCoCo)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: target/site/jacoco/
+          if-no-files-found: ignore
+
+      - name: Resultado dos testes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+
+  static-analysis:
+    name: static-analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: PMD
+        run: ./mvnw -B pmd:check
+
+      - name: SpotBugs (+ FindSecBugs)
+        run: ./mvnw -B compile spotbugs:check
+
+      - name: Checkstyle
+        run: ./mvnw -B checkstyle:check
+
+  docker:
+    name: docker
+    # Garante que a imagem builda (sem push): o push para o ECR só acontece no cd.yml.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build da imagem
+        run: docker build -t oficina-fase4-execution-service:ci .
+
+  sonarcloud:
+    name: sonarcloud
+    # O plano gratuito do SonarCloud só analisa a branch principal (master) e PRs: push direto em homolog é recusado
+    # ("not allowed to access data from non main branches"). O código de homolog já foi analisado no PR que o levou.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # o SonarCloud precisa do histórico para blame e "new code"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Cache do SonarCloud
+        uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - name: Análise e quality gate
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          ./mvnw -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+          -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+          -Dsonar.qualitygate.wait=true
