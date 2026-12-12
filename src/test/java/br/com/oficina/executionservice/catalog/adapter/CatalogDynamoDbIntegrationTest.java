@@ -1,6 +1,7 @@
 package br.com.oficina.executionservice.catalog.adapter;
 
 import br.com.oficina.executionservice.catalog.application.port.out.CatalogRepositoryPort;
+import br.com.oficina.executionservice.catalog.application.port.out.StockConflictException;
 import br.com.oficina.executionservice.catalog.domain.CatalogItem;
 import br.com.oficina.executionservice.catalog.domain.CatalogItemType;
 import br.com.oficina.executionservice.shared.security.TestTokens;
@@ -59,12 +60,12 @@ class CatalogDynamoDbIntegrationTest extends DynamoDbLocalTest {
 
         assertThat(catalog.adjustStock("part-it-ajuste", -2).getStock()).isZero();
         assertThatThrownBy(() -> catalog.adjustStock("part-it-ajuste", -1))
-                .isInstanceOf(CatalogRepositoryPort.StockConflictException.class);
+                .isInstanceOf(StockConflictException.class);
         assertThat(catalog.adjustStock("part-it-ajuste", 5).getStock()).isEqualTo(5);
         assertThatThrownBy(() -> catalog.adjustStock("svc-troca-oleo", 1))
-                .as("serviço não tem estoque").isInstanceOf(CatalogRepositoryPort.StockConflictException.class);
+                .as("serviço não tem estoque").isInstanceOf(StockConflictException.class);
         assertThatThrownBy(() -> catalog.adjustStock("part-inexistente", 1))
-                .isInstanceOf(CatalogRepositoryPort.StockConflictException.class);
+                .isInstanceOf(StockConflictException.class);
     }
 
     @Test
@@ -76,7 +77,7 @@ class CatalogDynamoDbIntegrationTest extends DynamoDbLocalTest {
             try {
                 catalog.adjustStock("part-it-ultima", -1);
                 return true;
-            } catch (CatalogRepositoryPort.StockConflictException conflict) {
+            } catch (StockConflictException conflict) {
                 return false;
             }
         };

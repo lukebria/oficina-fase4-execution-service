@@ -1,6 +1,7 @@
 package br.com.oficina.executionservice.catalog.adapter.out.dynamodb;
 
 import br.com.oficina.executionservice.catalog.application.port.out.CatalogRepositoryPort;
+import br.com.oficina.executionservice.catalog.application.port.out.StockConflictException;
 import br.com.oficina.executionservice.catalog.domain.CatalogItem;
 import br.com.oficina.executionservice.catalog.domain.CatalogItemType;
 import br.com.oficina.executionservice.shared.config.DynamoDbProperties;

@@ -23,7 +23,7 @@ public final class CatalogItem {
     private BigDecimal unitPrice;
     private Integer estimatedMinutes;
     private String sku;
-    private int stock;
+    private final int stock;
     private int minStock;
     private boolean active;
     private Instant updatedAt;
@@ -55,6 +55,7 @@ public final class CatalogItem {
                 description, money(unitPrice), estimatedMinutes, null, 0, 0, true, now, now);
     }
 
+    @SuppressWarnings("java:S107") // os campos de uma peça nova; um objeto intermediário só repetiria a lista
     public static CatalogItem newPart(String id, String name, String description, BigDecimal unitPrice, String sku,
                                       int stock, int minStock, Instant now) {
         requireName(name);
@@ -68,6 +69,7 @@ public final class CatalogItem {
 
     /** Atualiza os dados descritivos e o preço. O estoque só muda por ajuste atômico no repositório
      * (escrita condicional no DynamoDB), nunca por leitura e regravação. */
+    @SuppressWarnings("java:S107") // atualização parcial: cada campo nulo fica como está
     public void update(String name, String description, BigDecimal unitPrice, Integer estimatedMinutes, String sku,
                        Integer minStock, Boolean active, Instant now) {
         if (name != null) {

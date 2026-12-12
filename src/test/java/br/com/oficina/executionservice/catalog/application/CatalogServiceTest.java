@@ -2,6 +2,7 @@ package br.com.oficina.executionservice.catalog.application;
 
 import br.com.oficina.executionservice.catalog.application.port.in.CatalogUseCase;
 import br.com.oficina.executionservice.catalog.application.port.out.CatalogRepositoryPort;
+import br.com.oficina.executionservice.catalog.application.port.out.StockConflictException;
 import br.com.oficina.executionservice.catalog.domain.CatalogItem;
 import br.com.oficina.executionservice.catalog.domain.CatalogItemType;
 import br.com.oficina.executionservice.shared.exception.BusinessException;
@@ -86,7 +87,7 @@ class CatalogServiceTest {
     @Test
     void adjustStockShouldTranslateConflictTo422() {
         when(repository.findById("part-a")).thenReturn(Optional.of(part("part-a", "Filtro", 1)));
-        when(repository.adjustStock("part-a", -5)).thenThrow(new CatalogRepositoryPort.StockConflictException("sem estoque"));
+        when(repository.adjustStock("part-a", -5)).thenThrow(new StockConflictException("sem estoque"));
         when(repository.adjustStock("part-a", 3)).thenReturn(part("part-a", "Filtro", 4));
 
         assertThat(service.adjustStock("part-a", 3).getStock()).isEqualTo(4);

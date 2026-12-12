@@ -53,7 +53,8 @@ class CatalogItemTest {
                 .isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> CatalogItem.newService(null, " ", null, BigDecimal.ONE, 10, NOW))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("Nome");
-        assertThatThrownBy(() -> CatalogItem.newService(null, "X", null, new BigDecimal("-1"), 10, NOW))
+        var negative = new BigDecimal("-1");
+        assertThatThrownBy(() -> CatalogItem.newService(null, "X", null, negative, 10, NOW))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("Preço");
         assertThatThrownBy(() -> CatalogItem.newService(null, "X", null, BigDecimal.ONE, 0, NOW))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("Tempo");
@@ -100,7 +101,8 @@ class CatalogItemTest {
         var part = CatalogItem.newPart("part-y", "Filtro", null, BigDecimal.TEN, "F1", 5, 1, NOW);
 
         assertThatThrownBy(() -> part.update(" ", null, null, null, null, null, null, LATER)).isInstanceOf(BusinessException.class);
-        assertThatThrownBy(() -> part.update(null, null, new BigDecimal("-2"), null, null, null, null, LATER))
+        var negative = new BigDecimal("-2");
+        assertThatThrownBy(() -> part.update(null, null, negative, null, null, null, null, LATER))
                 .isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> part.update(null, null, null, null, null, -1, null, LATER)).isInstanceOf(BusinessException.class);
     }

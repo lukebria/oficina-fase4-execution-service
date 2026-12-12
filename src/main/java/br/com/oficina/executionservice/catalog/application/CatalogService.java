@@ -2,6 +2,7 @@ package br.com.oficina.executionservice.catalog.application;
 
 import br.com.oficina.executionservice.catalog.application.port.in.CatalogUseCase;
 import br.com.oficina.executionservice.catalog.application.port.out.CatalogRepositoryPort;
+import br.com.oficina.executionservice.catalog.application.port.out.StockConflictException;
 import br.com.oficina.executionservice.catalog.domain.CatalogItem;
 import br.com.oficina.executionservice.catalog.domain.CatalogItemType;
 import br.com.oficina.executionservice.shared.exception.BusinessException;
@@ -65,7 +66,7 @@ public class CatalogService implements CatalogUseCase {
         }
         try {
             return catalog.adjustStock(partId, adjustment);
-        } catch (CatalogRepositoryPort.StockConflictException conflict) {
+        } catch (StockConflictException conflict) {
             throw new BusinessException("Estoque insuficiente para o ajuste", HttpStatus.UNPROCESSABLE_CONTENT,
                     Map.of("partId", partId, "adjustment", adjustment));
         }

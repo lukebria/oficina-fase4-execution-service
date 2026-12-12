@@ -23,13 +23,4 @@ public interface CatalogRepositoryPort {
      * @throws StockConflictException se a peça não existir ou o estoque não for suficiente
      */
     CatalogItem adjustStock(String partId, int delta);
-
-    /** O ajuste não pôde ser aplicado. */
-    final class StockConflictException extends RuntimeException {
-        private static final long serialVersionUID = 1L;
-
-        public StockConflictException(String message) {
-            super(message);
-        }
-    }
 }

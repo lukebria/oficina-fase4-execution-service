@@ -2,6 +2,7 @@ package br.com.oficina.executionservice.catalog.adapter;
 
 import br.com.oficina.executionservice.catalog.adapter.out.dynamodb.CatalogDynamoDbAdapter;
 import br.com.oficina.executionservice.catalog.application.port.out.CatalogRepositoryPort;
+import br.com.oficina.executionservice.catalog.application.port.out.StockConflictException;
 import br.com.oficina.executionservice.catalog.domain.CatalogItem;
 import br.com.oficina.executionservice.catalog.domain.CatalogItemType;
 import br.com.oficina.executionservice.shared.config.DynamoDbProperties;
@@ -36,6 +37,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -75,8 +77,8 @@ class CatalogDynamoDbAdapterTest {
 
     @Test
     void saveAndFindShouldMapAllFields() {
-        var record = roundTrip(part(4));
-        when(table.getItem(any(Key.class))).thenReturn(record);
+        var stored = roundTrip(part(4));
+        when(table.getItem(any(Key.class))).thenReturn(stored);
 
         var found = adapter.findById("part-vela").orElseThrow();
 
@@ -94,8 +96,8 @@ class CatalogDynamoDbAdapterTest {
 
     @Test
     void serviceShouldBeStoredWithoutStock() {
-        var record = roundTrip(CatalogItem.newService("svc-x", "Alinhamento", null, BigDecimal.TEN, 40, NOW));
-        when(table.getItem(any(Key.class))).thenReturn(record);
+        var stored = roundTrip(CatalogItem.newService("svc-x", "Alinhamento", null, BigDecimal.TEN, 40, NOW));
+        when(table.getItem(any(Key.class))).thenReturn(stored);
 
         var found = adapter.findById("svc-x").orElseThrow();
 
@@ -110,9 +112,9 @@ class CatalogDynamoDbAdapterTest {
 
     @Test
     void findByTypeAndIsEmptyShouldScan() {
-        var record = roundTrip(part(1));
+        var stored = roundTrip(part(1));
         var pages = mock(PageIterable.class);
-        SdkIterable items = () -> List.of(record).iterator();
+        SdkIterable items = () -> List.of(stored).iterator();
         when(pages.items()).thenReturn(items);
         when(table.scan(any(ScanEnhancedRequest.class))).thenReturn(pages);
 
@@ -120,7 +122,7 @@ class CatalogDynamoDbAdapterTest {
         assertThat(adapter.isEmpty()).isFalse();
 
         var request = ArgumentCaptor.forClass(ScanEnhancedRequest.class);
-        verify(table, org.mockito.Mockito.times(2)).scan(request.capture());
+        verify(table, times(2)).scan(request.capture());
         assertThat(request.getAllValues().get(0).filterExpression().expression()).isEqualTo("#type = :type");
         assertThat(request.getAllValues().get(1).limit()).isEqualTo(1);
     }
@@ -160,7 +162,7 @@ class CatalogDynamoDbAdapterTest {
         when(client.updateItem(any(UpdateItemRequest.class))).thenThrow(ConditionalCheckFailedException.builder().message("x").build());
 
         assertThatThrownBy(() -> adapter.adjustStock("part-vela", -1))
-                .isInstanceOf(CatalogRepositoryPort.StockConflictException.class);
+                .isInstanceOf(StockConflictException.class);
     }
 
     @Test
@@ -178,7 +180,7 @@ class CatalogDynamoDbAdapterTest {
 
         when(client.createTable(any(CreateTableRequest.class))).thenThrow(ResourceInUseException.builder().message("existe").build());
         adapter.createIfMissing();
-        verify(waiter, org.mockito.Mockito.times(1)).waitUntilTableExists(any(Consumer.class));
+        verify(waiter, times(1)).waitUntilTableExists(any(Consumer.class));
         verify(table, never()).deleteTable();
     }
 }
