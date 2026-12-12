@@ -1,0 +1,54 @@
+name: Destroy (infra do Execution Service)
+
+# Derruba a infra própria do Execution Service (tabelas DynamoDB e fila de comandos). Rodar no fim de toda
+# demonstração, ANTES do destroy do oficina-fase4-infra-k8s (o lock do state é dele). Os dados das tabelas são perdidos.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Digite "destroy" para confirmar'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-execution-service
+  cancel-in-progress: false
+
+jobs:
+  destroy:
+    name: terraform-destroy
+    if: inputs.confirm == 'destroy'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ vars.AWS_DEFAULT_REGION || 'us-east-1' }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.5.7
+
+      - name: State bucket
+        id: state
+        run: |
+          echo "Conta AWS: $(aws sts get-caller-identity --query Account --output text)"
+          echo "bucket=$(bash ../scripts/state-bucket.sh)" >> "$GITHUB_OUTPUT"
+
+      - name: Terraform init
+        run: terraform init -input=false -backend-config="bucket=${{ steps.state.outputs.bucket }}"
+
+      - name: Terraform destroy
+        env:
+          TF_VAR_aws_region: ${{ vars.AWS_DEFAULT_REGION || 'us-east-1' }}
+        run: terraform destroy -input=false -auto-approve

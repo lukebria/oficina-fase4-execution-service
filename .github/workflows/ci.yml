@@ -1,8 +1,8 @@
 name: CI
 
 # Integração contínua do Execution Service (plano 06 da Fase 4): build, testes, cobertura (gate JaCoCo de 80% sobre o
-# serviço inteiro), análise estática, build da imagem e quality gate do SonarCloud. Os jobs terraform e k8s entram
-# com os passos 5 e 6 do plano. O deploy em Kubernetes fica no cd.yml (passo 6).
+# serviço inteiro), análise estática, validação do Terraform, build da imagem e quality gate do SonarCloud. O job k8s
+# entra com o passo 6 do plano. O deploy em Kubernetes fica no cd.yml (passo 6).
 on:
   pull_request:
     branches: [homolog, master]
@@ -70,6 +70,29 @@ jobs:
 
       - name: Checkstyle
         run: ./mvnw -B checkstyle:check
+
+  terraform:
+    name: terraform
+    # Valida a infra/ sem credenciais AWS nem backend (roda com o Learner Lab desligado). O plan/apply fica no infra.yml.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.5.7
+
+      - name: Formatação
+        run: terraform fmt -check -recursive
+
+      - name: Init sem backend
+        run: terraform init -backend=false -input=false
+
+      - name: Validate
+        run: terraform validate
 
   docker:
     name: docker
