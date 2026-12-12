@@ -69,7 +69,8 @@ class MicrometerMessageTracingTest {
         when(builder.name(anyString())).thenReturn(builder);
         when(builder.kind(Span.Kind.CONSUMER)).thenReturn(builder);
         when(builder.start()).thenReturn(span);
-        when(tracer.withSpan(span)).thenReturn(mock(Tracer.SpanInScope.class));
+        var scope = mock(Tracer.SpanInScope.class);
+        when(tracer.withSpan(span)).thenReturn(scope);
 
         assertThat(tracing(tracer, propagator).inConsumerSpan("00-a-b-01", "saga.reply X", () -> 7)).isEqualTo(7);
         verify(span).end();
@@ -81,7 +82,8 @@ class MicrometerMessageTracingTest {
         when(tracer.nextSpan()).thenReturn(span);
         when(span.name(anyString())).thenReturn(span);
         when(span.start()).thenReturn(span);
-        when(tracer.withSpan(span)).thenReturn(mock(Tracer.SpanInScope.class));
+        var scope = mock(Tracer.SpanInScope.class);
+        when(tracer.withSpan(span)).thenReturn(scope);
         var tracing = tracing(tracer, propagator);
         var failure = new IllegalStateException("boom");
 

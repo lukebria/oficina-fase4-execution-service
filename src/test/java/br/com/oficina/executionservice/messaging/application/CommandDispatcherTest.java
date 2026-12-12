@@ -110,7 +110,8 @@ class CommandDispatcherTest {
         doThrow(new WriteConflictException(Set.of("stock:x"), null)).when(work).commit();
         doThrow(new WriteConflictException(Set.of("work-order:42"), null)).when(retry).commit();
 
-        assertThatThrownBy(() -> dispatcher.dispatch(example("ExecutarServico"))).isInstanceOf(WriteConflictException.class);
+        var body = example("ExecutarServico");
+        assertThatThrownBy(() -> dispatcher.dispatch(body)).isInstanceOf(WriteConflictException.class);
     }
 
     @Test

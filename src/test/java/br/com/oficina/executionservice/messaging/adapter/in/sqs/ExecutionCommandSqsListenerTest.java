@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -92,7 +93,7 @@ class ExecutionCommandSqsListenerTest {
         assertThat(request.getValue().waitTimeSeconds()).isEqualTo(20);
         assertThat(request.getValue().maxNumberOfMessages()).isEqualTo(10);
         assertThat(request.getValue().messageSystemAttributeNames()).contains(MessageSystemAttributeName.MESSAGE_GROUP_ID);
-        verify(metrics, org.mockito.Mockito.times(2)).recordCommandReceived("LiberarReserva", "processed");
+        verify(metrics, times(2)).recordCommandReceived("LiberarReserva", "processed");
     }
 
     @Test

@@ -29,9 +29,7 @@ import software.amazon.awssdk.services.dynamodb.model.CreateTableRequest;
 import software.amazon.awssdk.services.dynamodb.model.GlobalSecondaryIndex;
 import software.amazon.awssdk.services.dynamodb.model.KeySchemaElement;
 import software.amazon.awssdk.services.dynamodb.model.KeyType;
-import software.amazon.awssdk.services.dynamodb.model.Projection;
 import software.amazon.awssdk.services.dynamodb.model.ProjectionType;
-import software.amazon.awssdk.services.dynamodb.model.Put;
 import software.amazon.awssdk.services.dynamodb.model.ResourceInUseException;
 import software.amazon.awssdk.services.dynamodb.model.ScalarAttributeType;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
@@ -67,12 +65,11 @@ public class OutboxDynamoDbAdapter implements OutboxRepositoryPort, ProvisionedT
 
     @Override
     public void add(OutboxMessage message, UnitOfWork unitOfWork) {
-        var put = Put.builder()
+        var item = TransactWriteItem.builder().put(put -> put
                 .tableName(table.tableName())
                 .item(SCHEMA.itemToMap(OutboxRecord.from(message, null), true))
-                .conditionExpression("attribute_not_exists(" + MESSAGE_ID + ")")
-                .build();
-        DynamoDbUnitOfWork.of(unitOfWork).add("outbox:" + message.getMessageId(), TransactWriteItem.builder().put(put).build());
+                .conditionExpression("attribute_not_exists(" + MESSAGE_ID + ")")).build();
+        DynamoDbUnitOfWork.of(unitOfWork).add("outbox:" + message.getMessageId(), item);
     }
 
     @Override
@@ -129,7 +126,7 @@ public class OutboxDynamoDbAdapter implements OutboxRepositoryPort, ProvisionedT
                             .indexName(OutboxRecord.STATUS_INDEX)
                             .keySchema(KeySchemaElement.builder().attributeName(STATUS).keyType(KeyType.HASH).build(),
                                     KeySchemaElement.builder().attributeName(CREATED_AT).keyType(KeyType.RANGE).build())
-                            .projection(Projection.builder().projectionType(ProjectionType.ALL).build())
+                            .projection(projection -> projection.projectionType(ProjectionType.ALL))
                             .build())
                     .build());
             client.waiter().waitUntilTableExists(b -> b.tableName(table.tableName()));

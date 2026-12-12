@@ -9,14 +9,14 @@ import java.time.format.DateTimeFormatter;
  * ordem cronológica nas chaves de ordenação. {@code Instant.toString()} omite zeros e quebraria essa ordem.
  */
 public final class DynamoDbTimes {
-    private static final DateTimeFormatter SORTABLE =
+    private static final DateTimeFormatter SORTABLE_FORMAT =
             DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSSSSSSSS'Z'").withZone(ZoneOffset.UTC);
 
     private DynamoDbTimes() {
     }
 
     public static String sortable(Instant instant) {
-        return SORTABLE.format(instant);
+        return SORTABLE_FORMAT.format(instant);
     }
 
     public static Instant parse(String value) {

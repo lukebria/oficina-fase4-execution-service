@@ -43,7 +43,9 @@ public class OutboxRecord {
         r.createdAt = DynamoDbTimes.sortable(message.getCreatedAt());
         r.destination = message.getDestination().name();
         r.messageType = message.getMessageType();
-        r.sagaId = message.getSagaId() == null ? null : message.getSagaId().toString();
+        if (message.getSagaId() != null) {
+            r.sagaId = message.getSagaId().toString();
+        }
         r.groupId = message.getGroupId();
         r.correlationId = message.getCorrelationId();
         r.traceparent = message.getTraceparent();
@@ -51,7 +53,9 @@ public class OutboxRecord {
         r.attempts = message.getAttempts();
         r.nextAttemptAt = DynamoDbTimes.sortable(message.getNextAttemptAt());
         r.lastError = message.getLastError();
-        r.sentAt = message.getSentAt() == null ? null : DynamoDbTimes.sortable(message.getSentAt());
+        if (message.getSentAt() != null) {
+            r.sentAt = DynamoDbTimes.sortable(message.getSentAt());
+        }
         r.expiresAt = expiresAt;
         return r;
     }
@@ -64,7 +68,8 @@ public class OutboxRecord {
     }
 
     boolean dueAt(Instant now) {
-        return !DynamoDbTimes.parse(nextAttemptAt).isAfter(now);
+        var next = DynamoDbTimes.parse(nextAttemptAt);
+        return next == null || !next.isAfter(now);
     }
 
     @DynamoDbPartitionKey

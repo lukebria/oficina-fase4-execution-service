@@ -21,7 +21,6 @@ import software.amazon.awssdk.services.dynamodb.model.BillingMode;
 import software.amazon.awssdk.services.dynamodb.model.CreateTableRequest;
 import software.amazon.awssdk.services.dynamodb.model.KeySchemaElement;
 import software.amazon.awssdk.services.dynamodb.model.KeyType;
-import software.amazon.awssdk.services.dynamodb.model.Put;
 import software.amazon.awssdk.services.dynamodb.model.ResourceInUseException;
 import software.amazon.awssdk.services.dynamodb.model.ScalarAttributeType;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
@@ -65,12 +64,11 @@ public class ProcessedMessageDynamoDbAdapter implements ProcessedMessagePort, Pr
         item.setSagaId(metadata.sagaId() == null ? null : metadata.sagaId().toString());
         item.setProcessedAt(DynamoDbTimes.sortable(now));
         item.setExpiresAt(DynamoDbTimes.epochSeconds(now.plus(retention)));
-        var put = Put.builder()
+        var write = TransactWriteItem.builder().put(put -> put
                 .tableName(table.tableName())
                 .item(SCHEMA.itemToMap(item, true))
-                .conditionExpression("attribute_not_exists(" + MESSAGE_ID + ")")
-                .build();
-        DynamoDbUnitOfWork.of(unitOfWork).add(LABEL, TransactWriteItem.builder().put(put).build());
+                .conditionExpression("attribute_not_exists(" + MESSAGE_ID + ")")).build();
+        DynamoDbUnitOfWork.of(unitOfWork).add(LABEL, write);
     }
 
     @Override
