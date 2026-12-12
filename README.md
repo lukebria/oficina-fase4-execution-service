@@ -29,6 +29,11 @@ responde ao orquestrador. Banco: **DynamoDB** (o NoSQL do projeto). Contratos de
 - Contratos: cópia do catálogo v1 em [`docs/contracts/`](docs/contracts/README.md), com teste que garante que os
   exemplos casam com os records.
 
+## Infra própria (Terraform)
+4 tabelas DynamoDB e a fila de comandos SQS FIFO com DLQ por ambiente, em [`infra/`](infra/README.md). Validada no CI
+(`fmt` e `validate`, sem credenciais) e analisada pelo SonarCloud. `plan`/`apply` pelo workflow `Infra (Terraform)` e
+destroy pelo `Destroy (infra do Execution Service)`.
+
 ## Como rodar
 ```bash
 ./mvnw verify   # testes e gate de cobertura (JaCoCo >= 80%)
