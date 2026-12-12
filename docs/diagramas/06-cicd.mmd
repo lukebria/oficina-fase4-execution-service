@@ -1,0 +1,16 @@
+flowchart LR
+    pr[PR feat/* → homolog<br/>ou homolog → master] --> ci
+    subgraph ci[CI - ci.yml]
+        bt[build-test<br/>unitários + BDD no DynamoDB Local + JaCoCo ≥ 80%]
+        sa[static-analysis<br/>PMD, SpotBugs, Checkstyle]
+        tf[terraform<br/>fmt + validate]
+        k8[k8s<br/>kubeconform]
+        dk[docker<br/>build da imagem]
+        sc[sonarcloud<br/>quality gate: Java, Terraform, K8s]
+    end
+    ci -->|push em homolog/master verde| cd
+    subgraph cd[CD - cd.yml, com DEPLOY_ENABLED]
+        inf[infra.yml<br/>terraform apply] --> img[imagem no ECR<br/>tag = SHA]
+        img --> dep[kubectl apply<br/>namespace homolog ou prod]
+        dep --> ro[rollout status] --> sm[smoke test pelo Kong]
+    end

@@ -1,0 +1,22 @@
+# Configuração não secreta do Execution Service (plano 06, passo 6). Placeholders ${...} substituídos pelo cd.yml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: execution-service-config
+  labels:
+    app: execution-service
+data:
+  # DynamoDB: tabelas do Terraform (infra/), prefixo com o ambiente. O app não cria tabelas na AWS.
+  AWS_REGION: "${AWS_REGION}"
+  DYNAMODB_TABLE_PREFIX: "${DYNAMODB_TABLE_PREFIX}"
+  DYNAMODB_CREATE_TABLES: "false"
+  CATALOG_SEED_ENABLED: "true"
+  # Mensageria SQS FIFO (passo 3): filas descobertas pelo nome com o sufixo do ambiente.
+  MESSAGING_ENABLED: "true"
+  MESSAGING_ENV: "${NAMESPACE}"
+  CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS}"
+  # Observabilidade (plano 09): inerte por padrão (sampling 0, export de métricas desligado).
+  NEW_RELIC_OTLP_ENDPOINT: "${NEW_RELIC_OTLP_ENDPOINT}"
+  NEW_RELIC_OTLP_METRICS_ENDPOINT: "${NEW_RELIC_OTLP_METRICS_ENDPOINT}"
+  TRACING_SAMPLING_PROBABILITY: "${TRACING_SAMPLING_PROBABILITY}"
+  OTLP_METRICS_EXPORT_ENABLED: "${OTLP_METRICS_EXPORT_ENABLED}"

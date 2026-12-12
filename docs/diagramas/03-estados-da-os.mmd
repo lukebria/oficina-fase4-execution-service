@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> AGUARDANDO_DIAGNOSTICO: IniciarDiagnostico
+    AGUARDANDO_DIAGNOSTICO --> EM_DIAGNOSTICO: mecânico pega
+    EM_DIAGNOSTICO --> DIAGNOSTICADA: diagnóstico registrado
+    DIAGNOSTICADA --> EM_EXECUCAO: ExecutarServico (peças reservadas)
+    DIAGNOSTICADA --> DIAGNOSTICADA: sem estoque (nada reservado)
+    EM_EXECUCAO --> FINALIZADA: mecânico finaliza
+    EM_EXECUCAO --> FALHOU: mecânico registra falha
+    AGUARDANDO_DIAGNOSTICO --> CANCELADA: CancelarDiagnostico
+    EM_DIAGNOSTICO --> CANCELADA: CancelarDiagnostico
+    DIAGNOSTICADA --> CANCELADA: CancelarDiagnostico ou LiberarReserva
+    EM_EXECUCAO --> CANCELADA: LiberarReserva (peças devolvidas)
+    FALHOU --> CANCELADA: LiberarReserva (peças devolvidas)
+    FINALIZADA --> [*]
+    CANCELADA --> [*]

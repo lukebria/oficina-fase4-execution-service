@@ -1,0 +1,15 @@
+sequenceDiagram
+    autonumber
+    participant OS as OS Service
+    participant D as CommandDispatcher
+    participant H as WorkOrderCommandHandler
+    participant DB as DynamoDB
+
+    OS->>D: ExecutarServico (osId 42)
+    D->>H: handle(comando, unidade de trabalho)
+    H->>DB: (na transação) stock:part-a >= 2, stock:part-b >= 4, OS v3, outbox ExecucaoIniciada, processed-message
+    DB--xD: TransactionCanceled: ConditionalCheckFailed em stock:part-a
+    D->>H: onConflict(nova unidade de trabalho)
+    H->>DB: (nova transação) OS v3 com a falta no histórico, outbox ExecucaoFalhou SEM_ESTOQUE, processed-message
+    DB-->>D: ok
+    Note over OS,DB: nenhuma peça foi reservada; o orquestrador compensa (LiberarReserva confirma sem devolver nada)
